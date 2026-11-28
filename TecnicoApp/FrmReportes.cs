@@ -1,0 +1,119 @@
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Windows.Forms.DataVisualization.Charting;
+
+namespace TecnicoApp
+{
+    public partial class FrmReportes : Form
+    {
+        private ReportesDatos datos = new ReportesDatos();
+        private Chart chart;
+        private bool cargando = true;
+
+        private static readonly Color[] COLORES = new Color[]
+        {
+            Color.SteelBlue, Color.SeaGreen, Color.Orange, Color.IndianRed,
+            Color.MediumPurple, Color.Teal, Color.Goldenrod, Color.SlateGray
+        };
+
+        public FrmReportes()
+        {
+            InitializeComponent();
+            Tema.Aplicar(this, "Reportes y gráficos");
+
+            // El grafico se crea por codigo
+            chart = new Chart();
+            chart.Dock = DockStyle.Fill;
+            ChartArea area = new ChartArea("area");
+            area.AxisX.MajorGrid.Enabled = false;
+            area.AxisX.Interval = 1;
+            chart.ChartAreas.Add(area);
+            chart.Legends.Add(new Legend("leyenda"));
+            pnlGrafico.Controls.Add(chart);
+
+            // Eventos enlazados aqui: NO hagas doble clic en los controles
+            this.Load += FrmReportes_Load;
+            cboReporte.SelectedIndexChanged += cboReporte_SelectedIndexChanged;
+        }
+
+        private void FrmReportes_Load(object sender, EventArgs e)
+        {
+            cboReporte.Items.AddRange(ReportesDatos.Nombres);
+            cargando = false;
+            cboReporte.SelectedIndex = 0;   // dispara el primer reporte
+        }
+
+        private void cboReporte_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (cargando || cboReporte.SelectedIndex < 0) return;
+            try
+            {
+                Mostrar(cboReporte.SelectedIndex);
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show("Error al generar el reporte: " + ex.Message);
+            }
+        }
+
+        private Color ColorEstado(string estado, int posicion)
+        {
+            switch (estado.Trim())
+            {
+                case "PENDIENTE": return Color.Gold;
+                case "EN PROCESO": return Color.Orange;
+                case "ENTREGADO": return Color.SeaGreen;
+                default: return COLORES[posicion % COLORES.Length];
+            }
+        }
+
+        private void Mostrar(int indice)
+        {
+            DataTable dt = datos.Obtener(indice);
+
+            dgvDatos.DataSource = dt;
+            dgvDatos.Columns["etiqueta"].HeaderText = "Detalle";
+            dgvDatos.Columns["valor"].HeaderText = "Valor";
+
+            bool torta = (indice == 2);
+            bool dinero = (indice == 3 || indice == 4);
+            if (dinero) dgvDatos.Columns["valor"].DefaultCellStyle.Format = "N2";
+
+            chart.Series.Clear();
+            chart.Titles.Clear();
+            chart.Titles.Add(new Title(ReportesDatos.Nombres[indice], Docking.Top,
+                                       new Font("Segoe UI", 12, FontStyle.Bold), Color.Black));
+
+            if (dt.Rows.Count == 0)
+            {
+                chart.Titles.Add(new Title("(todavía no hay datos para este reporte)", Docking.Top,
+                                           new Font("Segoe UI", 10), Color.Gray));
+                return;
+            }
+
+            Series serie = new Series("datos");
+            serie.ChartType = torta ? SeriesChartType.Pie : SeriesChartType.Column;
+            serie.IsValueShownAsLabel = true;
+            serie.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+            if (torta) serie.Label = "#VALX: #VAL";
+            else serie.Label = dinero ? "S/ #VAL{N2}" : "#VAL";
+            if (!torta) serie["PointWidth"] = "0.6";
+
+            int i = 0;
+            foreach (DataRow r in dt.Rows)
+            {
+                string etiqueta = r["etiqueta"].ToString();
+                int p = serie.Points.AddXY(etiqueta, Convert.ToDouble(r["valor"]));
+                serie.Points[p].Color = torta ? ColorEstado(etiqueta, i) : COLORES[i % COLORES.Length];
+                if (torta) serie.Points[p].LegendText = etiqueta;
+                i++;
+            }
+
+            chart.Series.Add(serie);
+            chart.Legends["leyenda"].Enabled = torta;
+        }
+    }
+}
