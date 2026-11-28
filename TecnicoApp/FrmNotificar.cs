@@ -217,9 +217,6 @@ namespace TecnicoApp
                 return;
             }
 
-            // El diagnóstico es la única descripción registrada en la reparación.
-            string trabajo = Valor(cab["diagnostico"]);
-
             string asunto = Marca.Nombre + " - Reparación N° " + idReparacion;
             string cuerpo = txtMensaje.Text.Trim();
             if (cuerpo.Length == 0) cuerpo = "Adjuntamos el comprobante de su reparación.";
@@ -233,7 +230,7 @@ namespace TecnicoApp
                 byte[] pdf;
                 try
                 {
-                    pdf = await Task.Run(() => ComprobantePdf.Generar(cab, det, trabajo, GarantiaEstandar));
+                    pdf = await Task.Run(() => ComprobantePdf.Generar(cab, det, GarantiaEstandar));
                 }
                 catch (Exception ex)
                 {
@@ -308,7 +305,7 @@ namespace TecnicoApp
         {
             try
             {
-                string resumen = Notificador.ConstruirResumenWhatsApp(cab, det, Valor(cab["diagnostico"]), GarantiaEstandar);
+                string resumen = Notificador.ConstruirResumenWhatsApp(cab, det, GarantiaEstandar);
                 Notificador.AbrirWhatsApp(telefono, resumen, false);
                 resultados.Add("WhatsApp Web: revisa el resumen en el chat y pulsa Enviar.");
                 return Guardar("WHATSAPP", telefono, "ABIERTO", "Resumen de servicio preparado en WhatsApp Web");
