@@ -57,10 +57,10 @@ https://support.google.com/accounts/answer/185833
 https://developers.google.com/workspace/gmail/imap/imap-smtp
 
 En Reparaciones, selecciona una reparación y abre Notificar al cliente.
-Marca Correo y selecciona Enviar PDF directo. Confirma el destinatario e
-indica el trabajo realizado y la garantía aplicable. Son datos de emisión
-que esta versión aún no guarda en la reparación. El texto de la notificación
-se usa como cuerpo del correo. Revisa el resultado y abre el adjunto en el
+Marca Correo, selecciona Enviar PDF directo, revisa el destinatario y pulsa
+Enviar PDF. El ticket usa el diagnóstico como descripción del trabajo, los
+costos registrados y la garantía estándar de 30 días. El texto de la
+notificación se usa como cuerpo del correo. Revisa el resultado y abre el adjunto en el
 buzón de prueba. Contrasta sus importes con la reparación. Prueba además
 un remitente sin credenciales para validar el resultado de error.
 El resultado exitoso indica aceptación por el servidor SMTP.
@@ -95,8 +95,8 @@ un cuerpo fijo, sin variables. Ejemplo de cuerpo para enviar a aprobación:
 documento de ejemplo sin datos personales para el alta de la plantilla.
 
 En Notificar al cliente, marca WhatsApp y elige Enviar PDF por WhatsApp
-Business. Usa un número autorizado para la prueba. Confirma los datos, pulsa
-Enviar PDF y revisa si el documento llega al WhatsApp del destinatario.
+Business. Usa un número autorizado para la prueba. Revisa el destinatario, pulsa
+Enviar PDF y comprueba si el documento llega al WhatsApp del destinatario.
 El resultado inmediato distingue aceptación por Meta y errores de la API.
 Para reflejar la entrega definitiva en CHANTA se requiere un webhook externo.
 Si eliges ambos canales, selecciona un modo PDF en ambos.
