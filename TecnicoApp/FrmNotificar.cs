@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Net.Mail;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -14,6 +17,7 @@ namespace TecnicoApp
         private DataRow cab;
         private DataTable det;
         private int idReparacion;
+        private const int ModoWhatsAppWeb = 0;
         private const int ModoPdf = 2;
         private bool enviando;
         private string trabajoPdf = "";
@@ -59,7 +63,7 @@ namespace TecnicoApp
             chkWhatsapp.Checked = txtTelefono.Text != "";
             chkCorreo.Checked = txtCorreo.Text != "";
 
-            cboWhatsapp.Items.AddRange(new object[] { "Abrir con WhatsApp Web (navegador)", "Abrir con WhatsApp de escritorio", "Enviar PDF por WhatsApp Business" });
+            cboWhatsapp.Items.AddRange(new object[] { "Preparar PDF para WhatsApp Web", "Abrir con WhatsApp de escritorio", "Enviar PDF por WhatsApp Business" });
             cboWhatsapp.SelectedIndex = 0;
             cboCorreo.Items.AddRange(new object[] { "Gmail web", "App de correo", "Enviar PDF directo" });
             cboCorreo.SelectedIndex = 0;
@@ -69,6 +73,7 @@ namespace TecnicoApp
             chkWhatsapp.CheckedChanged += ActualizarModo;
             chkCorreo.CheckedChanged += ActualizarModo;
             txtMensaje.Text = Notificador.ConstruirMensaje(cab, det);
+            ActualizarModo(this, EventArgs.Empty);
             CargarHistorial();
         }
 
@@ -76,7 +81,8 @@ namespace TecnicoApp
         {
             bool pdf = (chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoPdf) ||
                        (chkCorreo.Checked && cboCorreo.SelectedIndex == ModoPdf);
-            btnEnviar.Text = pdf ? "Enviar PDF" : "Enviar aviso";
+            bool web = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoWhatsAppWeb;
+            btnEnviar.Text = pdf ? "Enviar PDF" : web ? "Preparar PDF" : "Enviar aviso";
         }
 
         private void CargarHistorial()
@@ -115,14 +121,15 @@ namespace TecnicoApp
             if (enviando) return;
             bool porWhatsAppPdf = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoPdf;
             bool porCorreoPdf = chkCorreo.Checked && cboCorreo.SelectedIndex == ModoPdf;
-            if (porWhatsAppPdf || porCorreoPdf)
+            bool porWhatsAppWeb = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoWhatsAppWeb;
+            if (porWhatsAppPdf || porCorreoPdf || porWhatsAppWeb)
             {
-                if ((chkWhatsapp.Checked && !porWhatsAppPdf) || (chkCorreo.Checked && !porCorreoPdf))
+                if (!porWhatsAppWeb && ((chkWhatsapp.Checked && !porWhatsAppPdf) || (chkCorreo.Checked && !porCorreoPdf)))
                 {
                     MessageBox.Show(this, "Elige un modo PDF para cada canal marcado o desmarca el canal que usarás para un aviso manual.");
                     return;
                 }
-                await EnviarPdfAsync(porWhatsAppPdf, porCorreoPdf);
+                await EnviarPdfAsync(porWhatsAppPdf, porCorreoPdf, porWhatsAppWeb);
                 return;
             }
 
@@ -194,16 +201,18 @@ namespace TecnicoApp
             MessageBox.Show(string.Join("\n\n", resultados.ToArray()), "Resultado");
         }
 
-        private async Task EnviarPdfAsync(bool porWhatsApp, bool porCorreo)
+        private async Task EnviarPdfAsync(bool porWhatsApp, bool porCorreo, bool porWhatsAppWeb)
         {
-            string telefono = porWhatsApp ? Notificador.NormalizarTelefono(txtTelefono.Text) : "";
+            bool correoManual = porWhatsAppWeb && chkCorreo.Checked && !porCorreo;
+            bool appDeCorreo = cboCorreo.SelectedIndex == 1;
+            string telefono = porWhatsApp || porWhatsAppWeb ? Notificador.NormalizarTelefono(txtTelefono.Text) : "";
             string correo = txtCorreo.Text.Trim();
-            if (porWhatsApp && telefono.Length == 0)
+            if ((porWhatsApp || porWhatsAppWeb) && telefono.Length == 0)
             {
                 MessageBox.Show(this, "Ingresa un número peruano válido para WhatsApp.");
                 return;
             }
-            if (porCorreo && !Notificador.CorreoValido(correo))
+            if ((porCorreo || correoManual) && !Notificador.CorreoValido(correo))
             {
                 MessageBox.Show(this, "Ingresa un correo válido.");
                 return;
@@ -211,11 +220,13 @@ namespace TecnicoApp
 
             var confirmacion = new List<string>();
             if (porCorreo) confirmacion.Add("Correo: " + correo);
+            if (correoManual) confirmacion.Add("Aviso de correo manual: " + correo);
+            if (porWhatsAppWeb) confirmacion.Add("WhatsApp Web: +" + telefono);
             if (porWhatsApp) confirmacion.Add("WhatsApp: +" + telefono);
             string destinos = string.Join(Environment.NewLine, confirmacion);
             if (porWhatsApp) destinos += Environment.NewLine + "Usa WhatsApp si el cliente autorizó el envío.";
 
-            using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf, destinos))
+            using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf, destinos, porWhatsAppWeb && !porCorreo))
             {
                 if (campos.ShowDialog(this) != DialogResult.OK) return;
                 trabajoPdf = campos.Trabajo;
@@ -291,6 +302,45 @@ namespace TecnicoApp
                     }
                 }
 
+                if (correoManual)
+                {
+                    try
+                    {
+                        Notificador.AbrirCorreo(correo, asunto, cuerpo, appDeCorreo);
+                        historialOk &= Guardar("CORREO", correo, "ABIERTO", "Se abrió el correo con el mensaje listo");
+                        resultados.Add("Correo: el aviso quedó listo para envío manual.");
+                    }
+                    catch (Exception ex)
+                    {
+                        historialOk &= Guardar("CORREO", correo, "ERROR", ex.Message);
+                        resultados.Add("Correo: no se pudo abrir el aviso.");
+                    }
+                }
+
+                if (porWhatsAppWeb)
+                {
+                    string ruta = null;
+                    try
+                    {
+                        ruta = GuardarTicketLocal(pdf, nombreArchivo);
+                        Notificador.AbrirWhatsApp(telefono, cuerpo, false);
+                        using (Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + ruta + "\"")
+                        {
+                            UseShellExecute = false
+                        })) { }
+
+                        historialOk &= Guardar("WHATSAPP", telefono, "ABIERTO", "PDF preparado para adjuntar en WhatsApp Web");
+                        resultados.Add("WhatsApp Web: arrastra el PDF seleccionado al chat, revisa el mensaje y envíalo.");
+                    }
+                    catch (Exception)
+                    {
+                        historialOk &= Guardar("WHATSAPP", telefono, "ERROR", "No se pudo completar la preparación para WhatsApp Web");
+                        resultados.Add(ruta == null
+                            ? "WhatsApp Web: no se pudo guardar el ticket en Documentos."
+                            : "WhatsApp Web: no se pudieron abrir ambas ventanas. El PDF quedó en:\n" + ruta);
+                    }
+                }
+
                 if (!historialOk) resultados.Add("No se pudo guardar parte del historial en SQL Server.");
                 CargarHistorial();
                 MessageBox.Show(this, string.Join("\n\n", resultados), "Resultado del envío de PDF");
@@ -301,6 +351,21 @@ namespace TecnicoApp
                 btnCerrar.Enabled = true;
                 btnEnviar.Enabled = true;
             }
+        }
+
+        private static string GuardarTicketLocal(byte[] pdf, string nombreArchivo)
+        {
+            string documentos = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (string.IsNullOrWhiteSpace(documentos))
+                throw new IOException("No se encontró la carpeta Documentos.");
+
+            string carpeta = Path.Combine(documentos, "CHANTA_Tickets");
+            Directory.CreateDirectory(carpeta);
+            string sufijo = DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
+            string ruta = Path.Combine(carpeta, Path.GetFileNameWithoutExtension(nombreArchivo) + "-" + sufijo + ".pdf");
+            using (var archivo = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write))
+                archivo.Write(pdf, 0, pdf.Length);
+            return ruta;
         }
 
         private void btnCerrar_Click(object sender, EventArgs e)
