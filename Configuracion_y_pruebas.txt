@@ -1,0 +1,114 @@
+CHANTA · Configuración y pruebas
+=================================
+
+Contenido
+---------
+TecnicoApp/ contiene el proyecto C# WinForms para .NET Framework 4.8.
+Abre TecnicoApp/TecnicoApp.csproj en Visual Studio con Desarrollo de escritorio
+de .NET y el Developer Pack 4.8. NuGet restaura PDFsharp y MigraDoc.
+Tras compilar en Release, ejecuta TecnicoApp.exe desde la carpeta de salida
+de la compilación, junto a sus dependencias.
+
+La aplicación usa la instalación de SQL Server ya existente. Revisa el nombre
+de servidor en Conexion.cs si tu instancia es distinta. Conserva una copia
+de la base antes de una prueba de registro. Esta actualización no requiere
+scripts nuevos. El historial sigue usando NOTIFICACION cuando está disponible.
+
+Credenciales en Windows
+-----------------------
+Crea las variables abajo en Variables de entorno > Variables de usuario y
+reinicia CHANTA. Si lo abres desde Visual Studio, reinicia también Visual Studio.
+Usa una cuenta de Windows de confianza. Los valores quedan disponibles para
+procesos que se ejecuten como ese usuario. No incluyas secretos en el ZIP,
+en el código, en capturas de la presentación ni en la base de datos.
+Para una configuración temporal puedes inyectarlos solo al proceso al iniciar
+CHANTA desde una sesión privada y cerrarla al terminar.
+
+1. Consulta de DNI
+------------------
+Regístrate en https://endpoint.pe/docs/primeros-pasos y crea o copia tu token
+desde el panel. Guárdalo como CHANTA_DNI_TOKEN. El proveedor publica 150
+créditos gratis por mes y cobra un crédito por consulta con resultado.
+Documentación de la consulta: https://endpoint.pe/docs/apis/dni
+
+En Clientes escribe un DNI autorizado de ocho dígitos y pulsa Buscar DNI
+o Enter. Confirma el nombre completo, ingresa teléfono, correo y distrito
+y guarda como siempre. Comprueba que el cliente siga apareciendo al recargar
+la grilla. Para probar validación, deja el DNI incompleto. Para probar el
+error de autenticación usa temporalmente un token inválido. La captura
+manual sigue disponible si el proveedor no responde.
+
+2. PDF y correo directo
+------------------------
+CHANTA_SMTP_USUARIO = dirección completa del buzón emisor
+CHANTA_SMTP_CLAVE = contraseña de aplicación, sin separadores (Gmail)
+CHANTA_SMTP_HOST = smtp.gmail.com (opcional, valor predeterminado)
+CHANTA_SMTP_PUERTO = 587 (opcional, valor predeterminado)
+CHANTA_DATOS_NEGOCIO = RUC, dirección y contacto, si quieres mostrarlos en el PDF
+
+Para Gmail, activa la verificación en dos pasos y genera una contraseña
+de aplicación en https://myaccount.google.com/apppasswords si tu cuenta
+lo permite. Para otro proveedor, usa un servidor que acepte SMTP autenticado
+con STARTTLS, junto con el usuario y secreto correspondientes.
+https://support.google.com/accounts/answer/185833
+https://developers.google.com/workspace/gmail/imap/imap-smtp
+
+En Reparaciones, selecciona una reparación y abre Notificar al cliente.
+Marca Correo y selecciona Enviar PDF directo. Confirma el destinatario e
+indica el trabajo realizado y la garantía aplicable. Son datos de emisión
+que esta versión aún no guarda en la reparación. El texto de la notificación
+se usa como cuerpo del correo. Revisa el resultado y abre el adjunto en el
+buzón de prueba. Contrasta sus importes con la reparación. Prueba además
+un remitente sin credenciales para validar el resultado de error.
+El resultado exitoso indica aceptación por el servidor SMTP.
+
+3. WhatsApp Business Cloud API
+-------------------------------
+En Meta for Developers, crea o selecciona la app empresarial, configura
+WhatsApp y vincúlala al portafolio de Meta Business y a la cuenta de WhatsApp
+Business (WABA). Para la primera prueba puedes usar el número que Meta asigna
+en API Setup, un destinatario de prueba verificado y el token temporal.
+El número personal del destinatario debe ser peruano para esta app.
+https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/
+
+Para producción, registra y verifica un número empresarial, completa los
+requisitos del panel y añade el método de pago correspondiente si Meta lo
+requiere. Si quieres conservar tu número en la app de WhatsApp Business,
+comprueba primero la elegibilidad y el flujo oficial de coexistencia de Meta.
+Para el token de producción, asigna al usuario del sistema los activos de
+WhatsApp y usa un token con whatsapp_business_messaging para esta integración.
+
+CHANTA_WA_TOKEN = token de acceso de Meta
+CHANTA_WA_NUMERO_ID = Phone number ID de API Setup, identificador numérico
+CHANTA_WA_VERSION = versión Graph activa de tu app, en formato vNN.N
+CHANTA_WA_PLANTILLA = nombre exacto de la plantilla aprobada (opcional)
+CHANTA_WA_IDIOMA = código exacto del idioma aprobado, requerido con plantilla
+
+Sin plantilla, el contacto debe haber iniciado una conversación dentro de
+la ventana de atención vigente de 24 horas. Fuera de esa ventana, crea en
+WhatsApp Manager una plantilla de utilidad con encabezado de documento y
+un cuerpo fijo, sin variables. Ejemplo de cuerpo para enviar a aprobación:
+“Adjuntamos el comprobante de tu reparación solicitada a CHANTA”. Usa un
+documento de ejemplo sin datos personales para el alta de la plantilla.
+
+En Notificar al cliente, marca WhatsApp y elige Enviar PDF por WhatsApp
+Business. Usa un número autorizado para la prueba. Confirma los datos, pulsa
+Enviar PDF y revisa si el documento llega al WhatsApp del destinatario.
+El resultado inmediato distingue aceptación por Meta y errores de la API.
+Para reflejar la entrega definitiva en CHANTA se requiere un webhook externo.
+Si eliges ambos canales, selecciona un modo PDF en ambos.
+
+Meta cobra por mensaje entregado según el país del destinatario y la
+categoría. Los documentos enviados como respuesta dentro de la ventana de
+atención son mensajes de servicio. Las plantillas de utilidad fuera de esa
+ventana pueden tener un cargo en Perú. Consulta la tarifa vigente de tu cuenta.
+https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
+
+Validación de esta compilación
+------------------------------
+Release net48 compilado con cero errores y cero advertencias. Se verificó
+la composición del PDF con el logo del proyecto, sin repuestos y con 80
+líneas repartidas en tres páginas. La API de DNI respondió con 401 a una
+solicitud sin credenciales. Las pruebas de consulta autenticada, llegada
+al buzón, entrega por WhatsApp y escritura en SQL Server requieren el equipo
+Windows, las cuentas de prueba y la instancia del taller.
