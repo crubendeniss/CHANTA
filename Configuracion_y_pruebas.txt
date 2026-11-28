@@ -46,7 +46,7 @@ CHANTA_SMTP_HOST = smtp.gmail.com (opcional, valor predeterminado)
 CHANTA_SMTP_PUERTO = 587 (opcional, valor predeterminado)
 CHANTA_DATOS_NEGOCIO = RUC, dirección y teléfono para el encabezado del PDF.
 Coloca los datos reales y sepáralos con | para que salgan en líneas distintas.
-El documento imprime un voucher de 80 mm centrado en A4. La fecha y hora
+El PDF tiene un ancho real de 80 mm y se recorta al final del contenido. La fecha y hora
 corresponden a la emisión. El QR incluye el DNI y otros datos del comprobante.
 
 Para Gmail, activa la verificación en dos pasos y genera una contraseña
