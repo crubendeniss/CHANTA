@@ -3,9 +3,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Net.Mail;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -63,7 +60,7 @@ namespace TecnicoApp
             chkWhatsapp.Checked = txtTelefono.Text != "";
             chkCorreo.Checked = txtCorreo.Text != "";
 
-            cboWhatsapp.Items.AddRange(new object[] { "Preparar PDF para WhatsApp Web", "Abrir con WhatsApp de escritorio", "Enviar PDF por WhatsApp Business" });
+            cboWhatsapp.Items.AddRange(new object[] { "Abrir WhatsApp Web con resumen", "Abrir con WhatsApp de escritorio", "Enviar PDF por WhatsApp Business" });
             cboWhatsapp.SelectedIndex = 0;
             cboCorreo.Items.AddRange(new object[] { "Gmail web", "App de correo", "Enviar PDF directo" });
             cboCorreo.SelectedIndex = 0;
@@ -82,7 +79,7 @@ namespace TecnicoApp
             bool pdf = (chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoPdf) ||
                        (chkCorreo.Checked && cboCorreo.SelectedIndex == ModoPdf);
             bool web = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoWhatsAppWeb;
-            btnEnviar.Text = pdf ? "Enviar PDF" : web ? "Preparar PDF" : "Enviar aviso";
+            btnEnviar.Text = pdf ? "Enviar PDF" : web ? "Abrir WhatsApp Web" : "Enviar aviso";
         }
 
         private void CargarHistorial()
@@ -122,7 +119,7 @@ namespace TecnicoApp
             bool porWhatsAppPdf = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoPdf;
             bool porCorreoPdf = chkCorreo.Checked && cboCorreo.SelectedIndex == ModoPdf;
             bool porWhatsAppWeb = chkWhatsapp.Checked && cboWhatsapp.SelectedIndex == ModoWhatsAppWeb;
-            if (porWhatsAppPdf || porCorreoPdf || porWhatsAppWeb)
+            if (porWhatsAppPdf || porCorreoPdf)
             {
                 if (!porWhatsAppWeb && ((chkWhatsapp.Checked && !porWhatsAppPdf) || (chkCorreo.Checked && !porCorreoPdf)))
                 {
@@ -134,7 +131,7 @@ namespace TecnicoApp
             }
 
             string mensaje = txtMensaje.Text.Trim();
-            if (mensaje == "")
+            if (mensaje == "" && (!porWhatsAppWeb || chkCorreo.Checked))
             {
                 MessageBox.Show("El mensaje está vacío.");
                 return;
@@ -157,16 +154,29 @@ namespace TecnicoApp
                 }
                 else
                 {
-                    try
+                    if (porWhatsAppWeb)
                     {
-                        Notificador.AbrirWhatsApp(tel, mensaje, cboWhatsapp.SelectedIndex == 1);
-                        historialOk &= Guardar("WHATSAPP", tel, "ABIERTO", "Se abrió WhatsApp con el mensaje listo");
-                        resultados.Add("WhatsApp: se abrió con el mensaje listo. Presiona Enviar dentro de WhatsApp.\n(Si WhatsApp Web dice que está abierto en otra ventana, presiona \"Usar aquí\".)");
+                        using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf, "WhatsApp Web: +" + tel, prepararMensaje: true))
+                        {
+                            if (campos.ShowDialog(this) != DialogResult.OK) return;
+                            trabajoPdf = campos.Trabajo;
+                            garantiaPdf = campos.Garantia;
+                        }
+                        historialOk &= AbrirResumenWhatsApp(tel, resultados);
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        historialOk &= Guardar("WHATSAPP", tel, "ERROR", ex.Message);
-                        resultados.Add("WhatsApp: error - " + ex.Message);
+                        try
+                        {
+                            Notificador.AbrirWhatsApp(tel, mensaje, cboWhatsapp.SelectedIndex == 1);
+                            historialOk &= Guardar("WHATSAPP", tel, "ABIERTO", "Se abrió WhatsApp con el mensaje listo");
+                            resultados.Add("WhatsApp: se abrió con el mensaje listo. Presiona Enviar dentro de WhatsApp.\n(Si WhatsApp Web dice que está abierto en otra ventana, presiona \"Usar aquí\".)");
+                        }
+                        catch (Exception ex)
+                        {
+                            historialOk &= Guardar("WHATSAPP", tel, "ERROR", ex.Message);
+                            resultados.Add("WhatsApp: error - " + ex.Message);
+                        }
                     }
                 }
             }
@@ -203,8 +213,6 @@ namespace TecnicoApp
 
         private async Task EnviarPdfAsync(bool porWhatsApp, bool porCorreo, bool porWhatsAppWeb)
         {
-            bool correoManual = porWhatsAppWeb && chkCorreo.Checked && !porCorreo;
-            bool appDeCorreo = cboCorreo.SelectedIndex == 1;
             string telefono = porWhatsApp || porWhatsAppWeb ? Notificador.NormalizarTelefono(txtTelefono.Text) : "";
             string correo = txtCorreo.Text.Trim();
             if ((porWhatsApp || porWhatsAppWeb) && telefono.Length == 0)
@@ -212,7 +220,7 @@ namespace TecnicoApp
                 MessageBox.Show(this, "Ingresa un número peruano válido para WhatsApp.");
                 return;
             }
-            if ((porCorreo || correoManual) && !Notificador.CorreoValido(correo))
+            if (porCorreo && !Notificador.CorreoValido(correo))
             {
                 MessageBox.Show(this, "Ingresa un correo válido.");
                 return;
@@ -220,13 +228,12 @@ namespace TecnicoApp
 
             var confirmacion = new List<string>();
             if (porCorreo) confirmacion.Add("Correo: " + correo);
-            if (correoManual) confirmacion.Add("Aviso de correo manual: " + correo);
             if (porWhatsAppWeb) confirmacion.Add("WhatsApp Web: +" + telefono);
             if (porWhatsApp) confirmacion.Add("WhatsApp: +" + telefono);
             string destinos = string.Join(Environment.NewLine, confirmacion);
             if (porWhatsApp) destinos += Environment.NewLine + "Usa WhatsApp si el cliente autorizó el envío.";
 
-            using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf, destinos, porWhatsAppWeb && !porCorreo))
+            using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf, destinos))
             {
                 if (campos.ShowDialog(this) != DialogResult.OK) return;
                 trabajoPdf = campos.Trabajo;
@@ -302,44 +309,8 @@ namespace TecnicoApp
                     }
                 }
 
-                if (correoManual)
-                {
-                    try
-                    {
-                        Notificador.AbrirCorreo(correo, asunto, cuerpo, appDeCorreo);
-                        historialOk &= Guardar("CORREO", correo, "ABIERTO", "Se abrió el correo con el mensaje listo");
-                        resultados.Add("Correo: el aviso quedó listo para envío manual.");
-                    }
-                    catch (Exception ex)
-                    {
-                        historialOk &= Guardar("CORREO", correo, "ERROR", ex.Message);
-                        resultados.Add("Correo: no se pudo abrir el aviso.");
-                    }
-                }
-
                 if (porWhatsAppWeb)
-                {
-                    string ruta = null;
-                    try
-                    {
-                        ruta = GuardarTicketLocal(pdf, nombreArchivo);
-                        Notificador.AbrirWhatsApp(telefono, cuerpo, false);
-                        using (Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + ruta + "\"")
-                        {
-                            UseShellExecute = false
-                        })) { }
-
-                        historialOk &= Guardar("WHATSAPP", telefono, "ABIERTO", "PDF preparado para adjuntar en WhatsApp Web");
-                        resultados.Add("WhatsApp Web: arrastra el PDF seleccionado al chat, revisa el mensaje y envíalo.");
-                    }
-                    catch (Exception)
-                    {
-                        historialOk &= Guardar("WHATSAPP", telefono, "ERROR", "No se pudo completar la preparación para WhatsApp Web");
-                        resultados.Add(ruta == null
-                            ? "WhatsApp Web: no se pudo guardar el ticket en Documentos."
-                            : "WhatsApp Web: no se pudieron abrir ambas ventanas. El PDF quedó en:\n" + ruta);
-                    }
-                }
+                    historialOk &= AbrirResumenWhatsApp(telefono, resultados);
 
                 if (!historialOk) resultados.Add("No se pudo guardar parte del historial en SQL Server.");
                 CargarHistorial();
@@ -353,19 +324,20 @@ namespace TecnicoApp
             }
         }
 
-        private static string GuardarTicketLocal(byte[] pdf, string nombreArchivo)
+        private bool AbrirResumenWhatsApp(string telefono, List<string> resultados)
         {
-            string documentos = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            if (string.IsNullOrWhiteSpace(documentos))
-                throw new IOException("No se encontró la carpeta Documentos.");
-
-            string carpeta = Path.Combine(documentos, "CHANTA_Tickets");
-            Directory.CreateDirectory(carpeta);
-            string sufijo = DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
-            string ruta = Path.Combine(carpeta, Path.GetFileNameWithoutExtension(nombreArchivo) + "-" + sufijo + ".pdf");
-            using (var archivo = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write))
-                archivo.Write(pdf, 0, pdf.Length);
-            return ruta;
+            try
+            {
+                string resumen = Notificador.ConstruirResumenWhatsApp(cab, det, trabajoPdf, garantiaPdf);
+                Notificador.AbrirWhatsApp(telefono, resumen, false);
+                resultados.Add("WhatsApp Web: revisa el resumen en el chat y pulsa Enviar.");
+                return Guardar("WHATSAPP", telefono, "ABIERTO", "Resumen de servicio preparado en WhatsApp Web");
+            }
+            catch (Exception)
+            {
+                resultados.Add("WhatsApp Web: no se pudo abrir el navegador con el resumen.");
+                return Guardar("WHATSAPP", telefono, "ERROR", "No se pudo abrir WhatsApp Web con el resumen");
+            }
         }
 
         private void btnCerrar_Click(object sender, EventArgs e)

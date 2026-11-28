@@ -12,9 +12,9 @@ namespace TecnicoApp
         public string Trabajo => trabajo.Text.Trim();
         public string Garantia => garantia.Text.Trim();
 
-        public FrmDatosComprobante(string trabajoInicial, string garantiaInicial, string destinos, bool preparar = false)
+        public FrmDatosComprobante(string trabajoInicial, string garantiaInicial, string destinos, bool prepararMensaje = false)
         {
-            Text = "Datos del comprobante PDF";
+            Text = prepararMensaje ? "Datos del resumen de WhatsApp" : "Datos del comprobante PDF";
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
@@ -36,7 +36,7 @@ namespace TecnicoApp
             trabajo.Text = trabajoInicial;
             garantia.Text = garantiaInicial;
 
-            var continuar = new Button { Text = preparar ? "Preparar PDF" : "Enviar PDF", Location = new Point(310, 295), Size = new Size(94, 30) };
+            var continuar = new Button { Text = prepararMensaje ? "Abrir chat" : "Enviar PDF", Location = new Point(310, 295), Size = new Size(94, 30) };
             var cancelar = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel, Location = new Point(410, 295), Size = new Size(94, 30) };
             continuar.Click += Continuar_Click;
             AcceptButton = continuar;
