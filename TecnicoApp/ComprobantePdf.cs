@@ -103,17 +103,17 @@ namespace TecnicoApp
             imagen.Width = Unit.FromCentimeter(ancho);
         }
 
-        public static byte[] Generar(DataRow cab, DataTable det, string trabajo, string garantia)
+        public static byte[] Generar(DataRow cab, DataTable det, string garantia)
         {
             using (var logo = Logos.Obtener())
             using (var png = new MemoryStream())
             {
                 if (logo != null) logo.Save(png, ImageFormat.Png);
-                return Renderizar(cab, det, trabajo, garantia, png.ToArray());
+                return Renderizar(cab, det, garantia, png.ToArray());
             }
         }
 
-        internal static byte[] Renderizar(DataRow cab, DataTable det, string trabajo, string garantia, byte[] logoPng)
+        internal static byte[] Renderizar(DataRow cab, DataTable det, string garantia, byte[] logoPng)
         {
             DateTime emision = DateTime.Now;
             string numero = Texto(cab["idReparacion"]);
@@ -197,7 +197,6 @@ namespace TecnicoApp
 
             Separar(seccion);
             Nota(seccion, "Diagnóstico", Texto(cab["diagnostico"]));
-            Nota(seccion, "Trabajo realizado", Texto(trabajo));
             Nota(seccion, "Garantía aplicable", Texto(garantia));
 
             Separar(seccion);

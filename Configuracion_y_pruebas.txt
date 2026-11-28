@@ -58,7 +58,7 @@ https://developers.google.com/workspace/gmail/imap/imap-smtp
 
 En Reparaciones, selecciona una reparación y abre Notificar al cliente.
 Marca Correo, selecciona Enviar PDF directo, revisa el destinatario y pulsa
-Enviar PDF. El ticket usa el diagnóstico como descripción del trabajo, los
+Enviar PDF. El ticket usa el diagnóstico registrado, los
 costos registrados y la garantía estándar de 30 días. El texto de la
 notificación se usa como cuerpo del correo. Revisa el resultado y abre el adjunto en el
 buzón de prueba. Contrasta sus importes con la reparación. Prueba además
@@ -111,7 +111,7 @@ WhatsApp Web con resumen de texto
 ---------------------------------
 En Notificar al cliente, marca WhatsApp y elige Abrir WhatsApp Web con resumen.
 Escribe el celular peruano de 9 dígitos y pulsa Abrir WhatsApp Web. CHANTA
-usa el diagnóstico como descripción del trabajo, incluye los costos y la
+usa el diagnóstico registrado, incluye los costos y la
 garantía estándar de 30 días, y abre el enlace wa.me con el resumen. Revisa el chat y pulsa Enviar en WhatsApp.
 En el historial, ABIERTO indica que CHANTA abrió el enlace.
 Para usar solo este flujo, deja Correo desmarcado.

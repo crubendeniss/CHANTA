@@ -52,7 +52,7 @@ namespace TecnicoApp
             return sb.ToString();
         }
 
-        internal static string ConstruirResumenWhatsApp(DataRow cab, DataTable det, string trabajo, string garantia)
+        internal static string ConstruirResumenWhatsApp(DataRow cab, DataTable det, string garantia)
         {
             var resumen = new StringBuilder();
             resumen.AppendLine(Marca.Nombre);
@@ -63,7 +63,6 @@ namespace TecnicoApp
             string modelo = Convert.ToString(cab["modelo"]).Trim();
             resumen.AppendLine("Equipo: " + (modelo.Length == 0 ? equipo : equipo + " " + modelo));
             resumen.AppendLine("Diagnóstico: " + Texto(cab["diagnostico"]));
-            resumen.AppendLine("Trabajo realizado: " + Texto(trabajo));
             resumen.AppendLine("Garantía: " + Texto(garantia));
             resumen.AppendLine();
 
