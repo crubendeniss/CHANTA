@@ -52,6 +52,43 @@ namespace TecnicoApp
             return sb.ToString();
         }
 
+        internal static string ConstruirResumenWhatsApp(DataRow cab, DataTable det, string trabajo, string garantia)
+        {
+            var resumen = new StringBuilder();
+            resumen.AppendLine(Marca.Nombre);
+            resumen.AppendLine("Reparación N° " + Texto(cab["idReparacion"]));
+            resumen.AppendLine("Cliente: " + Texto(cab["cliente"]));
+            resumen.AppendLine("DNI: " + Texto(cab["dni"]));
+            string equipo = Texto(cab["tipo"]) + " " + Texto(cab["marca"]);
+            string modelo = Convert.ToString(cab["modelo"]).Trim();
+            resumen.AppendLine("Equipo: " + (modelo.Length == 0 ? equipo : equipo + " " + modelo));
+            resumen.AppendLine("Diagnóstico: " + Texto(cab["diagnostico"]));
+            resumen.AppendLine("Trabajo realizado: " + Texto(trabajo));
+            resumen.AppendLine("Garantía: " + Texto(garantia));
+            resumen.AppendLine();
+
+            decimal mano = Convert.ToDecimal(cab["costoManoObra"]);
+            decimal totalRepuestos = 0;
+            resumen.AppendLine("Mano de obra: " + Soles(mano));
+            resumen.AppendLine("Repuestos:");
+            if (det.Rows.Count == 0) resumen.AppendLine("Sin repuestos registrados.");
+            foreach (DataRow repuesto in det.Rows)
+            {
+                decimal subtotal = Convert.ToDecimal(repuesto["subtotal"]);
+                totalRepuestos += subtotal;
+                resumen.AppendLine("- " + Texto(repuesto["repuesto"]) + ": " + Texto(repuesto["cantidad"]) +
+                    " x " + Soles(Convert.ToDecimal(repuesto["precioUnit"])) + " = " + Soles(subtotal));
+            }
+            resumen.AppendLine("Subtotal de repuestos: " + Soles(totalRepuestos));
+            resumen.Append("Total a pagar: " + Soles(mano + totalRepuestos));
+            return resumen.ToString();
+        }
+
+        private static string Soles(decimal importe)
+        {
+            return "S/ " + importe.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-PE"));
+        }
+
         // Devuelve el numero con codigo de pais (51) o "" si no es valido
         public static string NormalizarTelefono(string telefono)
         {
@@ -92,11 +129,18 @@ namespace TecnicoApp
         // escritorio = false -> WhatsApp Web directo en el navegador
         public static void AbrirWhatsApp(string telefono, string mensaje, bool escritorio)
         {
-            string texto = Uri.EscapeDataString(mensaje);
-            string url = escritorio
-                ? "whatsapp://send?phone=" + telefono + "&text=" + texto
-                : "https://web.whatsapp.com/send?phone=" + telefono + "&text=" + texto;
-            Abrir(url);
+            if (escritorio)
+            {
+                Abrir("whatsapp://send?phone=" + telefono + "&text=" + Uri.EscapeDataString(mensaje));
+                return;
+            }
+
+            Abrir(EnlaceWhatsAppWeb(telefono, mensaje));
+        }
+
+        internal static string EnlaceWhatsAppWeb(string telefono, string mensaje)
+        {
+            return "https://wa.me/" + telefono + "?text=" + Uri.EscapeDataString(mensaje);
         }
 
         // Abre el correo con destinatario, asunto y mensaje ya escritos; la persona solo presiona Enviar.

@@ -107,14 +107,14 @@ atención son mensajes de servicio. Las plantillas de utilidad fuera de esa
 ventana pueden tener un cargo en Perú. Consulta la tarifa vigente de tu cuenta.
 https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
 
-WhatsApp Web con adjunto manual
--------------------------------
-En Notificar al cliente, marca WhatsApp y elige Preparar PDF para WhatsApp Web.
-Pulsa Preparar PDF y completa los datos del comprobante. Se abrirán el chat
-con el mensaje listo y el Explorador de Windows con el PDF seleccionado en
-Documentos\CHANTA_Tickets. Arrastra el archivo al chat y confirma el envío
-en WhatsApp. En el historial, ABIERTO indica que se preparó el adjunto.
-Esta opción usa la sesión de WhatsApp Web de tu navegador.
+WhatsApp Web con resumen de texto
+---------------------------------
+En Notificar al cliente, marca WhatsApp y elige Abrir WhatsApp Web con resumen.
+Escribe el celular peruano de 9 dígitos, pulsa Abrir WhatsApp Web y completa
+Trabajo realizado y Garantía. CHANTA agrega el código de país 51 y abre el
+enlace wa.me con el resumen. Revisa el chat y pulsa Enviar en WhatsApp.
+En el historial, ABIERTO indica que CHANTA abrió el enlace.
+Para usar solo este flujo, deja Correo desmarcado.
 
 Validación de esta compilación
 ------------------------------
