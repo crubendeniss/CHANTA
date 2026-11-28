@@ -44,7 +44,10 @@ CHANTA_SMTP_USUARIO = dirección completa del buzón emisor
 CHANTA_SMTP_CLAVE = contraseña de aplicación, sin separadores (Gmail)
 CHANTA_SMTP_HOST = smtp.gmail.com (opcional, valor predeterminado)
 CHANTA_SMTP_PUERTO = 587 (opcional, valor predeterminado)
-CHANTA_DATOS_NEGOCIO = RUC, dirección y contacto, si quieres mostrarlos en el PDF
+CHANTA_DATOS_NEGOCIO = RUC, dirección y teléfono para el encabezado del PDF.
+Coloca los datos reales y sepáralos con | para que salgan en líneas distintas.
+El documento imprime un voucher de 80 mm centrado en A4. La fecha y hora
+corresponden a la emisión. El QR incluye el DNI y otros datos del comprobante.
 
 Para Gmail, activa la verificación en dos pasos y genera una contraseña
 de aplicación en https://myaccount.google.com/apppasswords si tu cuenta
@@ -103,6 +106,15 @@ categoría. Los documentos enviados como respuesta dentro de la ventana de
 atención son mensajes de servicio. Las plantillas de utilidad fuera de esa
 ventana pueden tener un cargo en Perú. Consulta la tarifa vigente de tu cuenta.
 https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/
+
+WhatsApp Web con adjunto manual
+-------------------------------
+En Notificar al cliente, marca WhatsApp y elige Preparar PDF para WhatsApp Web.
+Pulsa Preparar PDF y completa los datos del comprobante. Se abrirán el chat
+con el mensaje listo y el Explorador de Windows con el PDF seleccionado en
+Documentos\CHANTA_Tickets. Arrastra el archivo al chat y confirma el envío
+en WhatsApp. En el historial, ABIERTO indica que se preparó el adjunto.
+Esta opción usa la sesión de WhatsApp Web de tu navegador.
 
 Validación de esta compilación
 ------------------------------
