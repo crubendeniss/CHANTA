@@ -110,9 +110,9 @@ https://developers.facebook.com/documentation/business-messaging/whatsapp/pricin
 WhatsApp Web con resumen de texto
 ---------------------------------
 En Notificar al cliente, marca WhatsApp y elige Abrir WhatsApp Web con resumen.
-Escribe el celular peruano de 9 dígitos, pulsa Abrir WhatsApp Web y completa
-Trabajo realizado y Garantía. CHANTA agrega el código de país 51 y abre el
-enlace wa.me con el resumen. Revisa el chat y pulsa Enviar en WhatsApp.
+Escribe el celular peruano de 9 dígitos y pulsa Abrir WhatsApp Web. CHANTA
+usa el diagnóstico como descripción del trabajo, incluye los costos y la
+garantía estándar de 30 días, y abre el enlace wa.me con el resumen. Revisa el chat y pulsa Enviar en WhatsApp.
 En el historial, ABIERTO indica que CHANTA abrió el enlace.
 Para usar solo este flujo, deja Correo desmarcado.
 

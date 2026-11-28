@@ -16,10 +16,8 @@ namespace TecnicoApp
         private int idReparacion;
         private const int ModoWhatsAppWeb = 0;
         private const int ModoPdf = 2;
-        private const string GarantiaPdfEstandar = "30 días de garantía por el servicio técnico realizado";
+        private const string GarantiaEstandar = "30 días de garantía por el servicio técnico realizado";
         private bool enviando;
-        private string trabajoPdf = "";
-        private string garantiaPdf = "";
         private NotificacionDatos datos = new NotificacionDatos();
 
         public FrmNotificar() : this(null, null)
@@ -156,10 +154,7 @@ namespace TecnicoApp
                 else
                 {
                     if (porWhatsAppWeb)
-                    {
-                        if (!PedirDatosResumenWhatsApp(tel)) return;
                         historialOk &= AbrirResumenWhatsApp(tel, resultados);
-                    }
                     else
                     {
                         try
@@ -238,7 +233,7 @@ namespace TecnicoApp
                 byte[] pdf;
                 try
                 {
-                    pdf = await Task.Run(() => ComprobantePdf.Generar(cab, det, trabajo, GarantiaPdfEstandar));
+                    pdf = await Task.Run(() => ComprobantePdf.Generar(cab, det, trabajo, GarantiaEstandar));
                 }
                 catch (Exception ex)
                 {
@@ -294,7 +289,7 @@ namespace TecnicoApp
                     }
                 }
 
-                if (porWhatsAppWeb && PedirDatosResumenWhatsApp(telefono))
+                if (porWhatsAppWeb)
                     historialOk &= AbrirResumenWhatsApp(telefono, resultados);
 
                 if (!historialOk) resultados.Add("No se pudo guardar parte del historial en SQL Server.");
@@ -309,23 +304,11 @@ namespace TecnicoApp
             }
         }
 
-        private bool PedirDatosResumenWhatsApp(string telefono)
-        {
-            using (var campos = new FrmDatosComprobante(trabajoPdf, garantiaPdf,
-                "WhatsApp Web: +" + telefono, prepararMensaje: true))
-            {
-                if (campos.ShowDialog(this) != DialogResult.OK) return false;
-                trabajoPdf = campos.Trabajo;
-                garantiaPdf = campos.Garantia;
-                return true;
-            }
-        }
-
         private bool AbrirResumenWhatsApp(string telefono, List<string> resultados)
         {
             try
             {
-                string resumen = Notificador.ConstruirResumenWhatsApp(cab, det, trabajoPdf, garantiaPdf);
+                string resumen = Notificador.ConstruirResumenWhatsApp(cab, det, Valor(cab["diagnostico"]), GarantiaEstandar);
                 Notificador.AbrirWhatsApp(telefono, resumen, false);
                 resultados.Add("WhatsApp Web: revisa el resumen en el chat y pulsa Enviar.");
                 return Guardar("WHATSAPP", telefono, "ABIERTO", "Resumen de servicio preparado en WhatsApp Web");
