@@ -6,7 +6,6 @@ using System.IO;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
-using QRCoder;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 
@@ -200,12 +199,7 @@ namespace TecnicoApp
             Nota(seccion, "Garantía aplicable", Texto(garantia));
 
             Separar(seccion);
-            string contenidoQr = "N°: " + numero + "\nCliente: " + cliente + "\nDNI: " + dni +
-                                 "\nEquipo: " + equipo + "\nTotal: " + Moneda(total);
-            using (var generador = new QRCodeGenerator())
-            using (var datosQr = generador.CreateQrCode(contenidoQr, QRCodeGenerator.ECCLevel.M, forceUtf8: true, utf8BOM: true))
-            using (var codigo = new PngByteQRCode(datosQr))
-                ImagenCentrada(seccion, codigo.GetGraphic(8, new byte[] { 0, 0, 0 }, new byte[] { 255, 255, 255 }), 3.4);
+            ImagenCentrada(seccion, FichaComprobanteQr.Generar(cab, emision, total), 4.2);
 
             var cierre = Centrado(seccion, "Representación impresa del comprobante de servicio técnico");
             cierre.Format.KeepWithNext = true;

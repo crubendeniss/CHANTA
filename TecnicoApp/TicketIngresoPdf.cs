@@ -9,7 +9,7 @@ namespace TecnicoApp
 {
     internal static class TicketIngresoPdf
     {
-        internal static void Guardar(string ruta, DataRow reparacion)
+        internal static void Guardar(string ruta, DataRow reparacion, decimal total)
         {
             var documento = new Document();
             documento.Info.Title = "Ticket de ingreso";
@@ -69,6 +69,14 @@ namespace TecnicoApp
             var leyenda = seccion.AddParagraph("Firma del cliente");
             leyenda.Format.Alignment = ParagraphAlignment.Center;
             leyenda.Format.Font.Bold = true;
+
+            DateTime? fecha = reparacion.IsNull("fecha") ? (DateTime?)null : Convert.ToDateTime(reparacion["fecha"]);
+            var qr = seccion.AddParagraph();
+            qr.Format.Alignment = ParagraphAlignment.Center;
+            qr.Format.SpaceBefore = Unit.FromPoint(10);
+            var imagenQr = qr.AddImage("base64:" + Convert.ToBase64String(FichaComprobanteQr.Generar(reparacion, fecha, total)));
+            imagenQr.Width = Unit.FromCentimeter(4.2);
+            imagenQr.LockAspectRatio = true;
 
             var renderer = new PdfDocumentRenderer { Document = documento };
             using (var pdf = renderer.PdfDocument)
