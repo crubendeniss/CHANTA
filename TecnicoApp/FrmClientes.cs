@@ -31,6 +31,7 @@ namespace TecnicoApp
             btnLimpiar.Click += btnLimpiar_Click;
             btnReparaciones.Click += btnReparaciones_Click;
             btnNuevaReparacion.Click += btnNuevaReparacion_Click;
+            txtFiltroClientes.TextChanged += (sender, e) => FiltrarClientes();
             dgvClientes.CellClick += dgvClientes_CellClick;
 
             // La recepcionista puede registrar y modificar, pero no eliminar clientes
@@ -83,8 +84,15 @@ namespace TecnicoApp
 
         private void CargarGrilla()
         {
-            dgvClientes.DataSource = datos.Listar();
+            dgvClientes.DataSource = datos.Listar().DefaultView;
+            FiltrarClientes();
             dgvClientes.Columns["idDistrito"].Visible = false;
+        }
+
+        private void FiltrarClientes()
+        {
+            var vista = dgvClientes.DataSource as System.Data.DataView;
+            if (vista != null) vista.RowFilter = FiltroRapido.Contiene(txtFiltroClientes.Text, "dni", "nombre");
         }
 
         private bool SoloDigitos(string texto)

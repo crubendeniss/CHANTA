@@ -15,6 +15,7 @@ namespace TecnicoApp
 
         private void InitializeComponent()
         {
+            this.btnExportar = new System.Windows.Forms.Button();
             this.pnlTop = new System.Windows.Forms.Panel();
             this.lblTitulo = new System.Windows.Forms.Label();
             this.lblReporte = new System.Windows.Forms.Label();
@@ -27,6 +28,7 @@ namespace TecnicoApp
             //
             // pnlTop
             //
+            this.pnlTop.Controls.Add(this.btnExportar);
             this.pnlTop.Controls.Add(this.cboReporte);
             this.pnlTop.Controls.Add(this.lblReporte);
             this.pnlTop.Controls.Add(this.lblTitulo);
@@ -55,6 +57,11 @@ namespace TecnicoApp
             //
             this.cboReporte.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cboReporte.FormattingEnabled = true;
+            this.btnExportar.Location = new System.Drawing.Point(716, 14);
+            this.btnExportar.Name = "btnExportar";
+            this.btnExportar.Size = new System.Drawing.Size(168, 35);
+            this.btnExportar.TabIndex = 1;
+            this.btnExportar.Text = "Exportar CSV/Excel";
             this.cboReporte.Location = new System.Drawing.Point(360, 21);
             this.cboReporte.Name = "cboReporte";
             this.cboReporte.Size = new System.Drawing.Size(340, 23);
@@ -100,6 +107,7 @@ namespace TecnicoApp
             this.ResumeLayout(false);
         }
 
+        private System.Windows.Forms.Button btnExportar;
         private System.Windows.Forms.Panel pnlTop;
         private System.Windows.Forms.Label lblTitulo;
         private System.Windows.Forms.Label lblReporte;

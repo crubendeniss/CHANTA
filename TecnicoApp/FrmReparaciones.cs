@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Diagnostics;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Forms;
 
@@ -25,6 +27,7 @@ namespace TecnicoApp
             btnEnProceso.Click += btnEnProceso_Click;
             btnEntregado.Click += btnEntregado_Click;
             btnRepuestos.Click += btnRepuestos_Click;
+            btnTicketIngreso.Click += btnTicketIngreso_Click;
             btnComprobante.Click += btnComprobante_Click;
             btnNotificar.Click += btnNotificar_Click;
             btnLimpiarFiltros.Click += btnLimpiarFiltros_Click;
@@ -85,6 +88,7 @@ namespace TecnicoApp
             vista = new DataView(tabla);
             dgvReparaciones.DataSource = vista;
 
+            dgvReparaciones.Columns["dni"].Visible = false;
             dgvReparaciones.Columns["idReparacion"].HeaderText = "N°";
             dgvReparaciones.Columns["fechaIngreso"].HeaderText = "Ingreso";
             dgvReparaciones.Columns["fechaInicio"].HeaderText = "Inicio";
@@ -133,8 +137,8 @@ namespace TecnicoApp
 
             List<string> f = new List<string>();
 
-            string cliente = Limpiar(txtBuscar.Text);
-            if (cliente != "") f.Add("cliente LIKE '%" + cliente + "%'");
+            string busqueda = FiltroRapido.Contiene(txtBuscar.Text, "dni", "cliente", "estado");
+            if (busqueda.Length > 0) f.Add(busqueda);
 
             if (cboEstadoF.SelectedIndex > 0)
                 f.Add("estado = '" + cboEstadoF.Text + "'");
@@ -326,6 +330,47 @@ namespace TecnicoApp
             string estado;
             if (!ObtenerSeleccion(out id, out estado)) return;
             AbrirNotificacion(id);
+        }
+
+        private void btnTicketIngreso_Click(object sender, EventArgs e)
+        {
+            int id;
+            string estado;
+            if (!ObtenerSeleccion(out id, out estado)) return;
+
+            using (var dialogo = new SaveFileDialog
+            {
+                Filter = "Documento PDF (*.pdf)|*.pdf",
+                DefaultExt = "pdf",
+                FileName = "CHANTA-Ingreso-" + id + ".pdf"
+            })
+            {
+                if (dialogo.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    DataRow reparacion = datos.ObtenerComprobante(id);
+                    if (reparacion == null)
+                    {
+                        MessageBox.Show(this, "La reparación ya no está disponible.");
+                        return;
+                    }
+                    TicketIngresoPdf.Guardar(dialogo.FileName, reparacion);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "No se pudo generar el ticket de ingreso. " + ex.Message);
+                    return;
+                }
+
+                try
+                {
+                    using (Process.Start(new ProcessStartInfo(dialogo.FileName) { UseShellExecute = true })) { }
+                }
+                catch (Win32Exception)
+                {
+                    MessageBox.Show(this, "El ticket se guardó. Ábrelo desde:\n" + dialogo.FileName);
+                }
+            }
         }
 
         private void btnComprobante_Click(object sender, EventArgs e)

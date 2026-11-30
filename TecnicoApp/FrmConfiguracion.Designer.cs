@@ -15,6 +15,7 @@ namespace TecnicoApp
 
         private void InitializeComponent()
         {
+            this.btnRespaldar = new System.Windows.Forms.Button();
             this.lblTitulo = new System.Windows.Forms.Label();
             this.lblNombre = new System.Windows.Forms.Label();
             this.txtNombre = new System.Windows.Forms.TextBox();
@@ -156,9 +157,9 @@ namespace TecnicoApp
             //
             this.btnQuitarLogo.Location = new System.Drawing.Point(386, 266);
             this.btnQuitarLogo.Name = "btnQuitarLogo";
-            this.btnQuitarLogo.Size = new System.Drawing.Size(94, 32);
+            this.btnQuitarLogo.Size = new System.Drawing.Size(100, 32);
             this.btnQuitarLogo.TabIndex = 4;
-            this.btnQuitarLogo.Text = "Por defecto";
+            this.btnQuitarLogo.Text = "Restaurar";
             //
             // chkDiseno
             //
@@ -179,6 +180,11 @@ namespace TecnicoApp
             //
             // btnCerrar
             //
+            this.btnRespaldar.Location = new System.Drawing.Point(302, 372);
+            this.btnRespaldar.Name = "btnRespaldar";
+            this.btnRespaldar.Size = new System.Drawing.Size(180, 38);
+            this.btnRespaldar.TabIndex = 10;
+            this.btnRespaldar.Text = "Respaldar BD (.bak)";
             this.btnCerrar.Location = new System.Drawing.Point(182, 372);
             this.btnCerrar.Name = "btnCerrar";
             this.btnCerrar.Size = new System.Drawing.Size(110, 38);
@@ -199,6 +205,7 @@ namespace TecnicoApp
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(504, 470);
             this.Controls.Add(this.lblNota);
+            this.Controls.Add(this.btnRespaldar);
             this.Controls.Add(this.btnCerrar);
             this.Controls.Add(this.btnGuardar);
             this.Controls.Add(this.chkDiseno);
@@ -228,6 +235,7 @@ namespace TecnicoApp
             this.PerformLayout();
         }
 
+        private System.Windows.Forms.Button btnRespaldar;
         private System.Windows.Forms.Label lblTitulo;
         private System.Windows.Forms.Label lblNombre;
         private System.Windows.Forms.TextBox txtNombre;

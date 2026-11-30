@@ -26,7 +26,7 @@ namespace TecnicoApp
         // idSede = 0 muestra todas las sedes; si es mayor a 0, solo las reparaciones de esa sede.
         public DataTable Listar(int idSede)
         {
-            string sql = @"SELECT r.idReparacion, c.nombre AS cliente, e.tipo, e.marca,
+            string sql = @"SELECT r.idReparacion, c.nombre AS cliente, c.dni, e.tipo, e.marca,
                                   t.nombre AS tecnico, ds.nombre AS sede, r.estado, r.diagnostico,
                                   r.fecha AS fechaIngreso, r.fechaInicio, r.fechaEntrega,
                                   CASE WHEN r.fechaInicio IS NULL THEN NULL
@@ -39,7 +39,7 @@ namespace TecnicoApp
                            LEFT JOIN DISTRITO ds ON r.idSede = ds.idDistrito
                            LEFT JOIN DETALLE_REPARACION d ON r.idReparacion = d.idReparacion
                            WHERE (@idSede = 0 OR r.idSede = @idSede)
-                           GROUP BY r.idReparacion, c.nombre, e.tipo, e.marca, t.nombre, ds.nombre,
+                           GROUP BY r.idReparacion, c.nombre, c.dni, e.tipo, e.marca, t.nombre, ds.nombre,
                                     r.estado, r.diagnostico, r.fecha, r.fechaInicio,
                                     r.fechaEntrega, r.costoManoObra
                            ORDER BY r.idReparacion";

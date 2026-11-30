@@ -19,7 +19,31 @@ namespace TecnicoApp
             btnLogo.Click += btnLogo_Click;
             btnQuitarLogo.Click += btnQuitarLogo_Click;
             btnGuardar.Click += btnGuardar_Click;
+            btnRespaldar.Enabled = Sesion.Rol == Sesion.ADMINISTRADOR;
+            btnRespaldar.Click += btnRespaldar_Click;
             btnCerrar.Click += btnCerrar_Click;
+        }
+
+        private async void btnRespaldar_Click(object sender, EventArgs e)
+        {
+            if (Sesion.Rol != Sesion.ADMINISTRADOR) return;
+
+            btnRespaldar.Enabled = false;
+            try
+            {
+                string ruta = await RespaldoDatos.CrearAsync();
+                if (!IsDisposed)
+                    MessageBox.Show(this, "Respaldo creado en el equipo que aloja SQL Server:\n" + ruta);
+            }
+            catch (SqlException ex)
+            {
+                if (!IsDisposed)
+                    MessageBox.Show(this, "SQL Server no pudo crear el respaldo. " + ex.Message);
+            }
+            finally
+            {
+                if (!IsDisposed) btnRespaldar.Enabled = true;
+            }
         }
 
         private void FrmConfiguracion_Load(object sender, EventArgs e)
