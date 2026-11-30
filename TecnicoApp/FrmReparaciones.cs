@@ -354,7 +354,14 @@ namespace TecnicoApp
                         MessageBox.Show(this, "La reparación ya no está disponible.");
                         return;
                     }
-                    TicketIngresoPdf.Guardar(dialogo.FileName, reparacion);
+                    DataRow resumen = repuestos.ObtenerResumen(id);
+                    if (resumen == null)
+                    {
+                        MessageBox.Show(this, "La reparación ya no está disponible.");
+                        return;
+                    }
+                    decimal total = Convert.ToDecimal(resumen["costoManoObra"]) + Convert.ToDecimal(resumen["repuestos"]);
+                    TicketIngresoPdf.Guardar(dialogo.FileName, reparacion, total);
                 }
                 catch (Exception ex)
                 {
