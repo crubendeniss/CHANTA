@@ -2,9 +2,7 @@ using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
-using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
 
@@ -72,59 +70,29 @@ namespace TecnicoApp
             DateTime fechaGeneracion = DateTime.Now;
             using (var dialogo = new SaveFileDialog
             {
-                Filter = "CSV compatible con Excel (*.csv)|*.csv",
-                DefaultExt = "csv",
-                FileName = "CHANTA-Reporte-" + fechaGeneracion.ToString("yyyyMMdd-HHmmss") + ".csv"
+                Filter = "Libro de Excel (*.xlsx)|*.xlsx",
+                DefaultExt = "xlsx",
+                FileName = "CHANTA-Reporte-" + fechaGeneracion.ToString("yyyyMMdd-HHmmss") + ".xlsx"
             })
             {
                 if (dialogo.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
-                    using (var archivo = new StreamWriter(dialogo.FileName, false, new UTF8Encoding(true)))
-                        EscribirReporteCsv(archivo, tabla.DefaultView, cboReporte.Text, fechaGeneracion, CultureInfo.CurrentCulture);
+                    using (var imagen = new MemoryStream())
+                    {
+                        chart.SaveImage(imagen, ChartImageFormat.Png);
+                        imagen.Position = 0;
+                        int indice = cboReporte.SelectedIndex;
+                        ReporteExcel.Guardar(dialogo.FileName, tabla.DefaultView, cboReporte.Text,
+                            fechaGeneracion, indice == 3 || indice == 4, imagen);
+                    }
                     MessageBox.Show(this, "Reporte exportado.");
                 }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
                 {
-                    MessageBox.Show(this, "No se pudo guardar el CSV. " + ex.Message);
+                    MessageBox.Show(this, "No se pudo guardar el archivo de Excel. " + ex.Message);
                 }
             }
-        }
-
-        internal static void EscribirReporteCsv(TextWriter archivo, DataView filas, string titulo,
-            DateTime fechaGeneracion, CultureInfo cultura)
-        {
-            string separador = cultura.TextInfo.ListSeparator;
-            decimal total = 0;
-            foreach (DataRowView fila in filas)
-                total += Convert.ToDecimal(fila["valor"], cultura);
-
-            archivo.WriteLine(string.Join(separador, CeldaCsv("CHANTA - CENTRO ESPECIALIZADO EN RED TECNICA"), "", "", ""));
-            archivo.WriteLine(string.Join(separador, CeldaCsv(titulo), "", "", ""));
-            archivo.WriteLine(string.Join(separador, CeldaCsv("Fecha y hora de generación"),
-                CeldaCsv(fechaGeneracion.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)), "", ""));
-            archivo.WriteLine(string.Join(separador, "", "", "", ""));
-            archivo.WriteLine(string.Join(separador, "N°", "Detalle / Concepto", "Cantidad / Monto", "Porcentaje (%)"));
-
-            int numero = 0;
-            foreach (DataRowView fila in filas)
-            {
-                decimal valor = Convert.ToDecimal(fila["valor"], cultura);
-                decimal porcentaje = total == 0 ? 0 : valor / total * 100;
-                archivo.WriteLine(string.Join(separador, (++numero).ToString(cultura),
-                    CeldaCsv(Convert.ToString(fila["etiqueta"], cultura)), valor.ToString(cultura),
-                    porcentaje.ToString("0.0", cultura) + "%"));
-            }
-
-            archivo.WriteLine(string.Join(separador, "", "TOTAL GENERAL", total.ToString(cultura),
-                100m.ToString("0.0", cultura) + "%"));
-        }
-
-        private static string CeldaCsv(string texto)
-        {
-            string limpio = texto.TrimStart();
-            if (limpio.Length > 0 && "=+-@".IndexOf(limpio[0]) >= 0) texto = "'" + texto;
-            return "\"" + texto.Replace("\"", "\"\"") + "\"";
         }
 
         private Color ColorEstado(string estado, int posicion)
