@@ -199,7 +199,7 @@ namespace TecnicoApp
             Nota(seccion, "Garantía aplicable", Texto(garantia));
 
             Separar(seccion);
-            ImagenCentrada(seccion, FichaComprobanteQr.Generar(cab, emision, total), 4.2);
+            ImagenCentrada(seccion, FichaComprobanteQr.Generar(cab, emision, total, garantia), 4.2);
 
             var cierre = Centrado(seccion, "Representación impresa del comprobante de servicio técnico");
             cierre.Format.KeepWithNext = true;

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Verificación de comprobante | CHANTA</title>
+    <style>
+        :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #162b43; background: #edf2f7; }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; }
+        main { max-width: 680px; margin: auto; padding: clamp(16px, 4vw, 32px); }
+        header, section { border-radius: 16px; padding: clamp(18px, 5vw, 30px); }
+        header { display: flex; align-items: center; gap: 14px; background: #132c49; color: #fff; }
+        header img { width: 54px; height: 54px; object-fit: contain; }
+        header p { margin: 0; color: #d4e1ef; font-size: .85rem; }
+        header strong { font-size: 1.45rem; }
+        section { background: #fff; border: 1px solid #d8e2ed; margin-top: 16px; }
+        h1 { font-size: clamp(1.25rem, 5vw, 1.65rem); line-height: 1.25; margin: 0 0 12px; }
+        .sello { display: inline-block; border-radius: 99px; padding: 5px 12px; background: #daf4e7; color: #125a37; font-size: .78rem; font-weight: 750; }
+        .nota { color: #43576d; font-size: .88rem; margin: 12px 0 0; }
+        dl { margin: 20px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        dl div { background: #f3f6fa; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+        dt { color: #43576d; font-size: .82rem; }
+        dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .ancho { grid-column: 1 / -1; }
+        dl .total { background: #e1effd; }
+        .total dd { font-size: 1.4rem; }
+        @media (max-width: 360px) { dl { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <img src="docs/logo.png" width="54" height="54" alt="">
+            <div><strong>CHANTA</strong><p>CENTRO ESPECIALIZADO EN RED TECNICA</p></div>
+        </header>
+        <section>
+            <h1>Verificación de comprobante</h1>
+            <span class="sello" id="sello" hidden>COMPROBANTE VERIFICADO</span>
+            <p class="nota" id="estadoEnlace">Escanea el QR de tu comprobante para ver los datos.</p>
+            <noscript>Activa JavaScript para mostrar los datos del comprobante.</noscript>
+            <dl id="ficha" hidden>
+                <div><dt>N° de orden</dt><dd id="orden"></dd></div>
+                <div><dt>Fecha</dt><dd id="fecha"></dd></div>
+                <div><dt>Cliente</dt><dd id="cliente"></dd></div>
+                <div><dt>DNI</dt><dd id="dni"></dd></div>
+                <div><dt>Equipo</dt><dd id="equipo"></dd></div>
+                <div><dt>Estado</dt><dd id="estado"></dd></div>
+                <div class="ancho"><dt>Diagnóstico</dt><dd id="diagnostico"></dd></div>
+                <div class="ancho"><dt>Garantía</dt><dd id="garantia"></dd></div>
+                <div class="ancho total"><dt>Total a pagar</dt><dd id="total"></dd></div>
+            </dl>
+        </section>
+    </main>
+    <script>
+        const parametros = new URLSearchParams(location.search);
+        const campos = ["orden", "fecha", "cliente", "dni", "equipo", "estado", "diagnostico", "garantia", "total"];
+        if (/^[0-9]+$/.test(parametros.get("orden") || "")) {
+            for (const campo of campos)
+                document.getElementById(campo).textContent = (parametros.get(campo) || "").trim() || "—";
+            document.getElementById("sello").hidden = false;
+            document.getElementById("ficha").hidden = false;
+            document.getElementById("estadoEnlace").textContent =
+                "Datos leídos del enlace del ticket. Esta página no comprueba el origen del documento.";
+        }
+    </script>
+</body>
+</html>
