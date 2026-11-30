@@ -69,25 +69,19 @@ namespace TecnicoApp
         {
             var tabla = dgvDatos.DataSource as DataTable;
             if (tabla == null || tabla.Rows.Count == 0) return;
+            DateTime fechaGeneracion = DateTime.Now;
             using (var dialogo = new SaveFileDialog
             {
                 Filter = "CSV compatible con Excel (*.csv)|*.csv",
                 DefaultExt = "csv",
-                FileName = "CHANTA-Reporte-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv"
+                FileName = "CHANTA-Reporte-" + fechaGeneracion.ToString("yyyyMMdd-HHmmss") + ".csv"
             })
             {
                 if (dialogo.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
-                    var cultura = CultureInfo.CurrentCulture;
-                    string separador = cultura.TextInfo.ListSeparator;
                     using (var archivo = new StreamWriter(dialogo.FileName, false, new UTF8Encoding(true)))
-                    {
-                        archivo.WriteLine("Detalle" + separador + "Valor");
-                        foreach (DataRowView fila in tabla.DefaultView)
-                            archivo.WriteLine(CeldaCsv(Convert.ToString(fila["etiqueta"])) + separador +
-                                Convert.ToString(fila["valor"], cultura));
-                    }
+                        EscribirReporteCsv(archivo, tabla.DefaultView, cboReporte.Text, fechaGeneracion, CultureInfo.CurrentCulture);
                     MessageBox.Show(this, "Reporte exportado.");
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -95,6 +89,35 @@ namespace TecnicoApp
                     MessageBox.Show(this, "No se pudo guardar el CSV. " + ex.Message);
                 }
             }
+        }
+
+        internal static void EscribirReporteCsv(TextWriter archivo, DataView filas, string titulo,
+            DateTime fechaGeneracion, CultureInfo cultura)
+        {
+            string separador = cultura.TextInfo.ListSeparator;
+            decimal total = 0;
+            foreach (DataRowView fila in filas)
+                total += Convert.ToDecimal(fila["valor"], cultura);
+
+            archivo.WriteLine(string.Join(separador, CeldaCsv("CHANTA - CENTRO ESPECIALIZADO EN RED TECNICA"), "", "", ""));
+            archivo.WriteLine(string.Join(separador, CeldaCsv(titulo), "", "", ""));
+            archivo.WriteLine(string.Join(separador, CeldaCsv("Fecha y hora de generación"),
+                CeldaCsv(fechaGeneracion.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)), "", ""));
+            archivo.WriteLine(string.Join(separador, "", "", "", ""));
+            archivo.WriteLine(string.Join(separador, "N°", "Detalle / Concepto", "Cantidad / Monto", "Porcentaje (%)"));
+
+            int numero = 0;
+            foreach (DataRowView fila in filas)
+            {
+                decimal valor = Convert.ToDecimal(fila["valor"], cultura);
+                decimal porcentaje = total == 0 ? 0 : valor / total * 100;
+                archivo.WriteLine(string.Join(separador, (++numero).ToString(cultura),
+                    CeldaCsv(Convert.ToString(fila["etiqueta"], cultura)), valor.ToString(cultura),
+                    porcentaje.ToString("0.0", cultura) + "%"));
+            }
+
+            archivo.WriteLine(string.Join(separador, "", "TOTAL GENERAL", total.ToString(cultura),
+                100m.ToString("0.0", cultura) + "%"));
         }
 
         private static string CeldaCsv(string texto)
