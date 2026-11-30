@@ -61,7 +61,7 @@ namespace TecnicoApp
             this.btnExportar.Name = "btnExportar";
             this.btnExportar.Size = new System.Drawing.Size(168, 35);
             this.btnExportar.TabIndex = 1;
-            this.btnExportar.Text = "Exportar CSV/Excel";
+            this.btnExportar.Text = "Exportar Excel";
             this.cboReporte.Location = new System.Drawing.Point(360, 21);
             this.cboReporte.Name = "cboReporte";
             this.cboReporte.Size = new System.Drawing.Size(340, 23);

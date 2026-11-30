@@ -18,6 +18,7 @@
   <ItemGroup>
     <PackageReference Include="PDFsharp-MigraDoc-GDI" Version="6.2.4" />
     <PackageReference Include="QRCoder" Version="1.8.1" />
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
     <Reference Include="System.Data" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web.Extensions" />
