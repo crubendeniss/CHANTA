@@ -132,7 +132,7 @@ namespace TecnicoApp
             this.btnCambiarClave.Name = "btnCambiarClave";
             this.btnCambiarClave.Size = new System.Drawing.Size(210, 36);
             this.btnCambiarClave.TabIndex = 6;
-            this.btnCambiarClave.Text = "Cambiar clave del seleccionado";
+            this.btnCambiarClave.Text = "Cambiar clave";
             this.btnCambiarClave.UseVisualStyleBackColor = true;
             //
             // btnEliminar

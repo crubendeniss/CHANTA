@@ -15,6 +15,8 @@ namespace TecnicoApp
 
         private void InitializeComponent()
         {
+            this.lblFiltroClientes = new System.Windows.Forms.Label();
+            this.txtFiltroClientes = new System.Windows.Forms.TextBox();
             this.lblTitulo = new System.Windows.Forms.Label();
             this.lblNombre = new System.Windows.Forms.Label();
             this.txtNombre = new System.Windows.Forms.TextBox();
@@ -189,7 +191,17 @@ namespace TecnicoApp
             | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvClientes.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvClientes.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dgvClientes.Location = new System.Drawing.Point(20, 230);
+            this.lblFiltroClientes.Location = new System.Drawing.Point(20, 225);
+            this.lblFiltroClientes.Name = "lblFiltroClientes";
+            this.lblFiltroClientes.Size = new System.Drawing.Size(155, 23);
+            this.lblFiltroClientes.TabIndex = 14;
+            this.lblFiltroClientes.Text = "Buscar por DNI o nombre";
+            this.txtFiltroClientes.Location = new System.Drawing.Point(180, 222);
+            this.txtFiltroClientes.Name = "txtFiltroClientes";
+            this.txtFiltroClientes.AccessibleName = "Buscar por DNI o nombre";
+            this.txtFiltroClientes.Size = new System.Drawing.Size(240, 23);
+            this.txtFiltroClientes.TabIndex = 13;
+            this.dgvClientes.Location = new System.Drawing.Point(20, 255);
             this.dgvClientes.MultiSelect = false;
             this.dgvClientes.Name = "dgvClientes";
             this.dgvClientes.ReadOnly = true;
@@ -202,7 +214,9 @@ namespace TecnicoApp
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(780, 490);
+            this.ClientSize = new System.Drawing.Size(780, 515);
+            this.Controls.Add(this.lblFiltroClientes);
+            this.Controls.Add(this.txtFiltroClientes);
             this.Controls.Add(this.dgvClientes);
             this.Controls.Add(this.btnNuevaReparacion);
             this.Controls.Add(this.btnReparaciones);
@@ -230,6 +244,8 @@ namespace TecnicoApp
             this.PerformLayout();
         }
 
+        private System.Windows.Forms.Label lblFiltroClientes;
+        private System.Windows.Forms.TextBox txtFiltroClientes;
         private System.Windows.Forms.Label lblTitulo;
         private System.Windows.Forms.Label lblNombre;
         private System.Windows.Forms.TextBox txtNombre;

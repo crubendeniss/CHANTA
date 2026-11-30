@@ -15,6 +15,7 @@ namespace TecnicoApp
 
         private void InitializeComponent()
         {
+            this.btnTicketIngreso = new System.Windows.Forms.Button();
             this.dgvReparaciones = new System.Windows.Forms.DataGridView();
             this.pnlResumen = new System.Windows.Forms.Panel();
             this.lblPend = new System.Windows.Forms.Label();
@@ -131,15 +132,16 @@ namespace TecnicoApp
             // lblBuscar
             //
             this.lblBuscar.AutoSize = true;
-            this.lblBuscar.Location = new System.Drawing.Point(15, 17);
+            this.lblBuscar.Location = new System.Drawing.Point(15, 2);
             this.lblBuscar.Name = "lblBuscar";
-            this.lblBuscar.Text = "Cliente";
+            this.lblBuscar.Text = "DNI, nombre o estado";
+            this.txtBuscar.AccessibleName = "Buscar por DNI, nombre o estado";
             //
             // txtBuscar
             //
-            this.txtBuscar.Location = new System.Drawing.Point(65, 14);
+            this.txtBuscar.Location = new System.Drawing.Point(15, 21);
             this.txtBuscar.Name = "txtBuscar";
-            this.txtBuscar.Size = new System.Drawing.Size(150, 23);
+            this.txtBuscar.Size = new System.Drawing.Size(200, 23);
             this.txtBuscar.TabIndex = 0;
             //
             // lblEstadoF
@@ -218,6 +220,7 @@ namespace TecnicoApp
             // pnlBotones
             //
             this.pnlBotones.Controls.Add(this.lblAyuda);
+            this.pnlBotones.Controls.Add(this.btnTicketIngreso);
             this.pnlBotones.Controls.Add(this.btnNotificar);
             this.pnlBotones.Controls.Add(this.btnComprobante);
             this.pnlBotones.Controls.Add(this.btnRepuestos);
@@ -226,7 +229,7 @@ namespace TecnicoApp
             this.pnlBotones.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlBotones.Location = new System.Drawing.Point(0, 540);
             this.pnlBotones.Name = "pnlBotones";
-            this.pnlBotones.Size = new System.Drawing.Size(1250, 60);
+            this.pnlBotones.Size = new System.Drawing.Size(1250, 72);
             this.pnlBotones.TabIndex = 3;
             //
             // btnEnProceso
@@ -267,6 +270,11 @@ namespace TecnicoApp
             //
             // btnNotificar
             //
+            this.btnTicketIngreso.Location = new System.Drawing.Point(965, 13);
+            this.btnTicketIngreso.Name = "btnTicketIngreso";
+            this.btnTicketIngreso.Size = new System.Drawing.Size(175, 34);
+            this.btnTicketIngreso.TabIndex = 5;
+            this.btnTicketIngreso.Text = "Ticket de ingreso PDF";
             this.btnNotificar.Location = new System.Drawing.Point(795, 13);
             this.btnNotificar.Name = "btnNotificar";
             this.btnNotificar.Size = new System.Drawing.Size(160, 34);
@@ -277,7 +285,7 @@ namespace TecnicoApp
             // lblAyuda
             //
             this.lblAyuda.AutoSize = true;
-            this.lblAyuda.Location = new System.Drawing.Point(965, 22);
+            this.lblAyuda.Location = new System.Drawing.Point(15, 50);
             this.lblAyuda.Name = "lblAyuda";
             this.lblAyuda.Text = "Selecciona una reparación de la lista.";
             //
@@ -302,6 +310,7 @@ namespace TecnicoApp
             this.ResumeLayout(false);
         }
 
+        private System.Windows.Forms.Button btnTicketIngreso;
         private System.Windows.Forms.DataGridView dgvReparaciones;
         private System.Windows.Forms.Panel pnlResumen;
         private System.Windows.Forms.Label lblPend;

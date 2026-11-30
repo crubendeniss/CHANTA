@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
@@ -15,6 +16,8 @@ namespace TecnicoApp
         private SqlDataAdapter da;
         private SqlCommandBuilder cb;
         private DataTable dt;
+        private readonly Dictionary<string, string> proveedores = new Dictionary<string, string>();
+        private const string ColumnaProveedor = "nombreProveedor";
 
         public FrmMantenimiento() : this("PROVEEDOR", "Proveedores")
         {
@@ -35,6 +38,7 @@ namespace TecnicoApp
             btnActualizar.Click += btnActualizar_Click;
             btnCerrar.Click += btnCerrar_Click;
             dgvDatos.CellFormatting += dgvDatos_CellFormatting;
+            dgvDatos.CellValueChanged += dgvDatos_CellValueChanged;
             dgvDatos.DataError += dgvDatos_DataError;
         }
 
@@ -61,13 +65,49 @@ namespace TecnicoApp
 
             dt = new DataTable();
             da.Fill(dt);
+            if (dgvDatos.Columns.Contains(ColumnaProveedor))
+                dgvDatos.Columns.Remove(ColumnaProveedor);
             dgvDatos.DataSource = dt;
+            if (tabla == "REPUESTO" && dt.Columns.Contains("idProveedor"))
+                MostrarProveedores();
 
             // Las columnas autonumericas (id) no se editan
             foreach (DataColumn c in dt.Columns)
             {
                 if (c.AutoIncrement) dgvDatos.Columns[c.ColumnName].ReadOnly = true;
             }
+        }
+
+        private void MostrarProveedores()
+        {
+            proveedores.Clear();
+            try
+            {
+                using (var adaptador = new SqlDataAdapter("SELECT * FROM PROVEEDOR", cn))
+                using (var catalogo = new DataTable())
+                {
+                    adaptador.Fill(catalogo);
+                    string nombre = catalogo.Columns.Contains("nombre") ? "nombre" : "razonSocial";
+                    if (!catalogo.Columns.Contains("idProveedor") || !catalogo.Columns.Contains(nombre)) return;
+
+                    foreach (DataRow proveedor in catalogo.Rows)
+                        proveedores[Convert.ToString(proveedor["idProveedor"])] = Convert.ToString(proveedor[nombre]);
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(this, "No se pudo cargar el catálogo de proveedores. Puedes seguir editando el ID.");
+                return;
+            }
+
+            dgvDatos.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = ColumnaProveedor,
+                HeaderText = "Proveedor",
+                ReadOnly = true,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            });
+            dgvDatos.Columns[ColumnaProveedor].DisplayIndex = dgvDatos.Columns["idProveedor"].DisplayIndex + 1;
         }
 
         private string MensajeError(Exception ex)
@@ -131,12 +171,28 @@ namespace TecnicoApp
             this.Close();
         }
 
+        private void dgvDatos_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && dgvDatos.Columns[e.ColumnIndex].Name == "idProveedor" &&
+                dgvDatos.Columns.Contains(ColumnaProveedor))
+                dgvDatos.InvalidateCell(dgvDatos.Columns[ColumnaProveedor].Index, e.RowIndex);
+        }
+
         // En la tabla REPUESTO, pinta de rojo las filas con stock bajo
         private void dgvDatos_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
             if (tabla != "REPUESTO" || e.RowIndex < 0 || dt == null || !dt.Columns.Contains("stock")) return;
 
-            object v = dgvDatos.Rows[e.RowIndex].Cells["stock"].Value;
+            var fila = dgvDatos.Rows[e.RowIndex];
+            if (dgvDatos.Columns[e.ColumnIndex].Name == ColumnaProveedor && !fila.IsNewRow)
+            {
+                string id = Convert.ToString(fila.Cells["idProveedor"].Value);
+                string nombre;
+                e.Value = proveedores.TryGetValue(id, out nombre) ? nombre : "";
+                e.FormattingApplied = true;
+            }
+
+            object v = fila.Cells["stock"].Value;
             int stock;
             if (v != null && v != DBNull.Value && int.TryParse(v.ToString(), out stock) && stock <= RepuestoDatos.STOCK_BAJO)
             {

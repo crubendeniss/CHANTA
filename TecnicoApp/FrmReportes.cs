@@ -2,6 +2,9 @@ using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Text;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
 
@@ -36,6 +39,8 @@ namespace TecnicoApp
 
             // Eventos enlazados aqui: NO hagas doble clic en los controles
             this.Load += FrmReportes_Load;
+            btnExportar.Enabled = false;
+            btnExportar.Click += btnExportar_Click;
             cboReporte.SelectedIndexChanged += cboReporte_SelectedIndexChanged;
         }
 
@@ -49,6 +54,7 @@ namespace TecnicoApp
         private void cboReporte_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (cargando || cboReporte.SelectedIndex < 0) return;
+            btnExportar.Enabled = false;
             try
             {
                 Mostrar(cboReporte.SelectedIndex);
@@ -57,6 +63,45 @@ namespace TecnicoApp
             {
                 MessageBox.Show("Error al generar el reporte: " + ex.Message);
             }
+        }
+
+        private void btnExportar_Click(object sender, EventArgs e)
+        {
+            var tabla = dgvDatos.DataSource as DataTable;
+            if (tabla == null || tabla.Rows.Count == 0) return;
+            using (var dialogo = new SaveFileDialog
+            {
+                Filter = "CSV compatible con Excel (*.csv)|*.csv",
+                DefaultExt = "csv",
+                FileName = "CHANTA-Reporte-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv"
+            })
+            {
+                if (dialogo.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    var cultura = CultureInfo.CurrentCulture;
+                    string separador = cultura.TextInfo.ListSeparator;
+                    using (var archivo = new StreamWriter(dialogo.FileName, false, new UTF8Encoding(true)))
+                    {
+                        archivo.WriteLine("Detalle" + separador + "Valor");
+                        foreach (DataRowView fila in tabla.DefaultView)
+                            archivo.WriteLine(CeldaCsv(Convert.ToString(fila["etiqueta"])) + separador +
+                                Convert.ToString(fila["valor"], cultura));
+                    }
+                    MessageBox.Show(this, "Reporte exportado.");
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    MessageBox.Show(this, "No se pudo guardar el CSV. " + ex.Message);
+                }
+            }
+        }
+
+        private static string CeldaCsv(string texto)
+        {
+            string limpio = texto.TrimStart();
+            if (limpio.Length > 0 && "=+-@".IndexOf(limpio[0]) >= 0) texto = "'" + texto;
+            return "\"" + texto.Replace("\"", "\"\"") + "\"";
         }
 
         private Color ColorEstado(string estado, int posicion)
@@ -113,6 +158,7 @@ namespace TecnicoApp
             }
 
             chart.Series.Add(serie);
+            btnExportar.Enabled = true;
             chart.Legends["leyenda"].Enabled = torta;
         }
     }
