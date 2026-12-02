@@ -1,16 +1,23 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
+using System.Globalization;
 using System.Windows.Forms;
 
 namespace TecnicoApp
 {
-    // Comprobante de reparacion: vista previa e impresion
+    // Vista previa e impresión del comprobante de salida en rollo térmico.
     public class Comprobante
     {
-        private DataRow cab;
-        private DataTable det;
+        private const int AnchoPapel = 315; // Centésimas de pulgada, aproximadamente 80 mm.
+        private const int AltoPapel = 1181; // Hasta 300 mm por página.
+        private const int Margen = 5;
+        private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-PE");
+
+        private readonly DataRow cab;
+        private readonly DataTable det;
 
         public Comprobante(DataRow cabecera, DataTable detalle)
         {
@@ -20,123 +27,145 @@ namespace TecnicoApp
 
         public void VistaPrevia()
         {
-            using (PrintDocument doc = new PrintDocument())
-            using (PrintPreviewDialog vista = new PrintPreviewDialog())
+            List<Bloque> bloques = ConstruirBloques();
+            int indice = 0;
+            int consumidos = 0;
+            using (var doc = new PrintDocument())
+            using (var vista = new PrintPreviewDialog())
             {
-                doc.DocumentName = "Comprobante de reparacion";
-                doc.PrintPage += Doc_PrintPage;
+                doc.DocumentName = "Comprobante de reparación N° " + cab["idReparacion"];
+                doc.OriginAtMargins = true;
+                var papel = new PaperSize("Ticket80mm", AnchoPapel, AltoPapel);
+                doc.DefaultPageSettings.Landscape = false;
+                doc.DefaultPageSettings.PaperSize = papel;
+                doc.DefaultPageSettings.Margins = new Margins(Margen, Margen, Margen, Margen);
+                doc.BeginPrint += (sender, e) => { indice = 0; consumidos = 0; };
+                doc.PrintPage += (sender, e) => DibujarPagina(e, bloques, ref indice, ref consumidos);
                 vista.Document = doc;
                 vista.WindowState = FormWindowState.Maximized;
                 vista.ShowDialog();
             }
         }
 
-        private string Texto(object v)
+        private List<Bloque> ConstruirBloques()
         {
-            if (v == null || v == DBNull.Value) return "-";
-            string s = v.ToString().Trim();
-            return s == "" ? "-" : s;
-        }
-
-        private string Fecha(object v)
-        {
-            if (v == null || v == DBNull.Value) return "-";
-            return Convert.ToDateTime(v).ToString("dd/MM/yyyy");
-        }
-
-        private float Fila(Graphics g, Font fBold, Font fTxt, string etiqueta, string valor, float x, float y)
-        {
-            g.DrawString(etiqueta, fBold, Brushes.Black, x, y);
-            g.DrawString(valor, fTxt, Brushes.Black, x + 170, y);
-            return y + 24;
-        }
-
-        private void Doc_PrintPage(object sender, PrintPageEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            float x = 60;
-            float derecha = 760;
-            float y = 60;
-
-            using (Font fTitulo = new Font("Segoe UI", Marca.Nombre.Length > 24 ? 14F : 22F, FontStyle.Bold))
-            using (Font fSub = new Font("Segoe UI", 12, FontStyle.Bold))
-            using (Font fTxt = new Font("Segoe UI", 10))
-            using (Font fBold = new Font("Segoe UI", 10, FontStyle.Bold))
-            using (Font fTotal = new Font("Segoe UI", 13, FontStyle.Bold))
-            using (Pen lapiz = new Pen(Color.Black, 1))
+            var bloques = new List<Bloque>
             {
-                g.DrawString(Marca.Nombre.ToUpper(), fTitulo, Brushes.Black, x, y);
-                y += 45;
-                g.DrawString("COMPROBANTE DE REPARACIÓN N° " + cab["idReparacion"], fSub, Brushes.Black, x, y);
-                y += 30;
-                g.DrawLine(lapiz, x, y, derecha, y);
-                y += 15;
+                new Bloque("CHANTA - CENTRO ESPECIALIZADO EN RED TECNICA", true, true),
+                new Bloque("COMPROBANTE DE REPARACIÓN N° " + Texto(cab["idReparacion"]), true, true),
+                new Bloque("Cliente: " + Texto(cab["cliente"])),
+                new Bloque("DNI: " + Texto(cab["dni"])),
+                new Bloque("Teléfono: " + Texto(cab["telefono"])),
+                new Bloque("Equipo: " + Texto(cab["tipo"]) + " " + Texto(cab["marca"]) + " " + Texto(cab["modelo"])),
+                new Bloque("Técnico: " + Texto(cab["tecnico"])),
+                new Bloque("Sede: " + Texto(cab["sede"])),
+                new Bloque("Estado: " + Texto(cab["estado"])),
+                new Bloque("Ingreso: " + Fecha(cab["fecha"])),
+                new Bloque("Inicio: " + Fecha(cab["fechaInicio"])),
+                new Bloque("Entrega: " + Fecha(cab["fechaEntrega"])),
+                new Bloque("Diagnóstico", true),
+                new Bloque(Texto(cab["diagnostico"])),
+                new Bloque("Repuestos utilizados", true)
+            };
 
-                y = Fila(g, fBold, fTxt, "Cliente:", Texto(cab["cliente"]), x, y);
-                y = Fila(g, fBold, fTxt, "DNI:", Texto(cab["dni"]), x, y);
-                y = Fila(g, fBold, fTxt, "Teléfono:", Texto(cab["telefono"]), x, y);
-                y += 8;
-                y = Fila(g, fBold, fTxt, "Equipo:", Texto(cab["tipo"]) + " " + Texto(cab["marca"]) + " " + Texto(cab["modelo"]), x, y);
-                y = Fila(g, fBold, fTxt, "Técnico:", Texto(cab["tecnico"]), x, y);
-                y = Fila(g, fBold, fTxt, "Sede:", Texto(cab["sede"]), x, y);
-                y = Fila(g, fBold, fTxt, "Estado:", Texto(cab["estado"]), x, y);
-                y += 8;
-                y = Fila(g, fBold, fTxt, "Fecha de ingreso:", Fecha(cab["fecha"]), x, y);
-                y = Fila(g, fBold, fTxt, "Fecha de inicio:", Fecha(cab["fechaInicio"]), x, y);
-                y = Fila(g, fBold, fTxt, "Fecha de entrega:", Fecha(cab["fechaEntrega"]), x, y);
-                y += 8;
-
-                g.DrawString("Diagnóstico:", fBold, Brushes.Black, x, y);
-                g.DrawString(Texto(cab["diagnostico"]), fTxt, Brushes.Black, new RectangleF(x + 170, y, derecha - x - 170, 70));
-                y += 85;
-
-                g.DrawLine(lapiz, x, y, derecha, y);
-                y += 10;
-                g.DrawString("REPUESTOS UTILIZADOS", fSub, Brushes.Black, x, y);
-                y += 30;
-
-                g.DrawString("Repuesto", fBold, Brushes.Black, x, y);
-                g.DrawString("Cant.", fBold, Brushes.Black, x + 370, y);
-                g.DrawString("P. unit.", fBold, Brushes.Black, x + 450, y);
-                g.DrawString("Subtotal", fBold, Brushes.Black, x + 570, y);
-                y += 24;
-
-                decimal totalRepuestos = 0;
-                if (det.Rows.Count == 0)
-                {
-                    g.DrawString("(sin repuestos)", fTxt, Brushes.Black, x, y);
-                    y += 24;
-                }
-                foreach (DataRow r in det.Rows)
-                {
-                    decimal sub = Convert.ToDecimal(r["subtotal"]);
-                    totalRepuestos += sub;
-                    g.DrawString(Texto(r["repuesto"]), fTxt, Brushes.Black, x, y);
-                    g.DrawString(Convert.ToString(r["cantidad"]), fTxt, Brushes.Black, x + 370, y);
-                    g.DrawString(Convert.ToDecimal(r["precioUnit"]).ToString("N2"), fTxt, Brushes.Black, x + 450, y);
-                    g.DrawString(sub.ToString("N2"), fTxt, Brushes.Black, x + 570, y);
-                    y += 22;
-                }
-
-                y += 8;
-                g.DrawLine(lapiz, x, y, derecha, y);
-                y += 12;
-
-                decimal mano = Convert.ToDecimal(cab["costoManoObra"]);
-                g.DrawString("Mano de obra:", fBold, Brushes.Black, x + 370, y);
-                g.DrawString("S/ " + mano.ToString("N2"), fTxt, Brushes.Black, x + 530, y);
-                y += 24;
-                g.DrawString("Repuestos:", fBold, Brushes.Black, x + 370, y);
-                g.DrawString("S/ " + totalRepuestos.ToString("N2"), fTxt, Brushes.Black, x + 530, y);
-                y += 30;
-                g.DrawString("TOTAL A PAGAR:", fTotal, Brushes.Black, x + 300, y);
-                g.DrawString("S/ " + (mano + totalRepuestos).ToString("N2"), fTotal, Brushes.Black, x + 530, y);
-                y += 60;
-
-                g.DrawString("Gracias por su preferencia.", fTxt, Brushes.Black, x, y);
+            if (det.Rows.Count == 0) bloques.Add(new Bloque("Sin repuestos registrados."));
+            decimal repuestos = 0;
+            foreach (DataRow fila in det.Rows)
+            {
+                decimal subtotal = Convert.ToDecimal(fila["subtotal"]);
+                repuestos += subtotal;
+                bloques.Add(new Bloque(Texto(fila["repuesto"]) + "\n" +
+                    Texto(fila["cantidad"]) + " × " + Moneda(Convert.ToDecimal(fila["precioUnit"])) +
+                    " = " + Moneda(subtotal)));
             }
 
-            e.HasMorePages = false;
+            decimal mano = Convert.ToDecimal(cab["costoManoObra"]);
+            bloques.Add(new Bloque("Mano de obra: " + Moneda(mano)));
+            bloques.Add(new Bloque("Repuestos: " + Moneda(repuestos)));
+            bloques.Add(new Bloque("TOTAL A PAGAR: " + Moneda(mano + repuestos), true, true));
+            bloques.Add(new Bloque("Gracias por su preferencia.", false, true));
+            return bloques;
+        }
+
+        private static void DibujarPagina(PrintPageEventArgs e, List<Bloque> bloques, ref int indice, ref int consumidos)
+        {
+            RectangleF papel = new RectangleF(Margen, Margen, AnchoPapel - 2 * Margen,
+                Math.Min(AltoPapel, e.PageBounds.Height) - 2 * Margen);
+            RectangleF area = RectangleF.Intersect(papel, e.PageSettings.PrintableArea);
+            if (area.Width <= 0 || area.Height <= 0)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            // OriginAtMargins sitúa 0,0 en el margen de la aplicación.
+            float x = area.Left - e.MarginBounds.Left;
+            float y = area.Top - e.MarginBounds.Top;
+            float fondo = y + area.Height;
+            using (var normal = new Font("Segoe UI", 9))
+            using (var negrita = new Font("Segoe UI", 10, FontStyle.Bold))
+            using (var formato = new StringFormat { FormatFlags = StringFormatFlags.LineLimit })
+            {
+                int indiceInicial = indice;
+                int consumidosIniciales = consumidos;
+                while (indice < bloques.Count && y < fondo)
+                {
+                    Bloque bloque = bloques[indice];
+                    Font fuente = bloque.Negrita ? negrita : normal;
+                    formato.Alignment = bloque.Centrado ? StringAlignment.Center : StringAlignment.Near;
+                    string restante = bloque.Texto.Substring(consumidos);
+                    var espacio = new SizeF(area.Width, fondo - y);
+                    int caracteres;
+                    int lineas;
+                    SizeF medida = e.Graphics.MeasureString(restante, fuente, espacio, formato, out caracteres, out lineas);
+                    if (caracteres == 0 || lineas == 0) break;
+
+                    e.Graphics.DrawString(restante, fuente, Brushes.Black, new RectangleF(x, y, espacio.Width, espacio.Height), formato);
+                    y += medida.Height + 4;
+                    consumidos += caracteres;
+                    if (consumidos < bloque.Texto.Length) break;
+                    indice++;
+                    consumidos = 0;
+                }
+
+                // Evita un bucle si el controlador no ofrece espacio ni para una línea.
+                if (indice == indiceInicial && consumidos == consumidosIniciales)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                e.HasMorePages = indice < bloques.Count;
+            }
+        }
+
+        private static string Texto(object valor)
+        {
+            string texto = Convert.ToString(valor).Trim();
+            return texto.Length == 0 ? "-" : texto;
+        }
+
+        private static string Fecha(object valor)
+        {
+            return valor == DBNull.Value ? "-" : Convert.ToDateTime(valor).ToString("dd/MM/yyyy", Cultura);
+        }
+
+        private static string Moneda(decimal valor)
+        {
+            return "S/ " + valor.ToString("N2", Cultura);
+        }
+
+        private sealed class Bloque
+        {
+            internal readonly string Texto;
+            internal readonly bool Negrita;
+            internal readonly bool Centrado;
+
+            internal Bloque(string texto, bool negrita = false, bool centrado = false)
+            {
+                Texto = texto;
+                Negrita = negrita;
+                Centrado = centrado;
+            }
         }
     }
 }

@@ -265,7 +265,7 @@ namespace TecnicoApp
             this.btnComprobante.Name = "btnComprobante";
             this.btnComprobante.Size = new System.Drawing.Size(170, 34);
             this.btnComprobante.TabIndex = 3;
-            this.btnComprobante.Text = "Comprobante / Imprimir";
+            this.btnComprobante.Text = "Ticket de salida";
             this.btnComprobante.UseVisualStyleBackColor = true;
             //
             // btnNotificar
